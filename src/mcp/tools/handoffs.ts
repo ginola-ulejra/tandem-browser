@@ -25,7 +25,7 @@ export function registerHandoffTools(server: McpServer): void {
       tabId: z.string().optional().describe('Optional tab ID to point the user to'),
       agentId: z.string().optional().describe('Optional agent identifier'),
       actionLabel: z.string().optional().describe('Optional next-step hint such as "Solve captcha and resume"'),
-      notify: z.boolean().optional().describe('Also raise a visible Wingman alert/notification'),
+      notify: z.boolean().optional().describe('Also raise a visible Ulejra Agent alert/notification'),
     }),
     async ({ status, title, body, reason, workspaceId, tabId, agentId, actionLabel, notify }) => {
       const handoff = await apiCall('POST', '/handoffs', {

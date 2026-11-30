@@ -333,7 +333,7 @@ export class PanelManager {
     if (from === 'codex') return 'Codex';
     if (from === 'openclaw') return 'OpenClaw';
     if (from && from !== 'wingman') return from;
-    return 'Wingman';
+    return 'Ulejra Agent';
   }
 
   private buildReplyNotificationBody(msg: ChatMessage): string {

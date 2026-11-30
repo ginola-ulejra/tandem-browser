@@ -130,7 +130,7 @@ export function registerAllResources(server: McpServer): void {
   server.resource(
     'chat-history',
     'tandem://chat/history',
-    { description: 'Recent chat messages from the Wingman panel' },
+    { description: 'Recent chat messages from the Ulejra Agent panel' },
     async () => {
       const data = await apiCall('GET', '/chat?limit=50');
       const messages: Array<{ from: string; text: string; timestamp: number }> = data.messages || [];

@@ -75,7 +75,7 @@
       if (!handoff) return;
       lastReAlertAt = now;
       window.tandem.requestWingmanReAlert({
-        title: handoff.title || 'Wingman needs you',
+        title: handoff.title || 'Ulejra Agent needs you',
         body: handoff.body || handoff.reason || 'Agent is waiting for input.',
       });
     }
@@ -183,15 +183,15 @@
       const badgeTitle = count === 0
         ? 'Right-click for settings'
         : isOpen
-          ? `${baseTitle}. Wingman panel is open.`
+          ? `${baseTitle}. Ulejra Agent panel is open.`
           : closedState === 'escalated'
-            ? `${baseTitle}. Wingman is still waiting for you.`
+            ? `${baseTitle}. Ulejra Agent is still waiting for you.`
             : closedState === 'active'
-              ? `${baseTitle}. Wingman needs you.`
+              ? `${baseTitle}. Ulejra Agent needs you.`
               : `${baseTitle}. Open when you are ready.`;
       wingmanBadge.title = badgeTitle;
       if (panelToggleBtn) {
-        panelToggleBtn.title = count === 0 ? 'Toggle Wingman panel' : badgeTitle;
+        panelToggleBtn.title = count === 0 ? 'Toggle Ulejra Agent panel' : badgeTitle;
       }
     }
 
@@ -671,7 +671,7 @@
         const actionDesc = data.action && !isUlejra ? `${data.action.type}: ${JSON.stringify(data.action.params || {}).slice(0, 80)}` : '';
         const title = isPayment
           ? '💳 Payment approval: only you can approve this'
-          : isUlejra ? '🤖 Ulejra wants to do this for you:' : '🤖 Wingman wants to perform an action:';
+          : isUlejra ? '🤖 Ulejra wants to do this for you:' : '🤖 Ulejra Agent wants to perform an action:';
 
         card.innerHTML = `
           <div class="approval-title">${title}</div>

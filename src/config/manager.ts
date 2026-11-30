@@ -103,13 +103,13 @@ export interface TandemConfig {
     url: string;          // e.g. "http://127.0.0.1:18789"
     secret: string;       // shared secret for auth (future use)
     notifyOnRobinChat: boolean;  // fire webhook when Robin sends a message
-    notifyOnActivity: boolean;   // stream activity events to OpenClaw (Wingman Vision)
+    notifyOnActivity: boolean;   // stream activity events to OpenClaw (Ulejra Agent Vision)
   };
 
   // Ulejra account — the server the desktop app signs in to (same account as the web app)
   ulejra: {
     backendUrl: string;   // e.g. "https://app.ulejra.ai"; http only for localhost
-    assistantEnabled: boolean;  // the Ulejra assistant answers in the built-in Wingman chat
+    assistantEnabled: boolean;  // the Ulejra assistant answers in the built-in Ulejra Agent chat
   };
 
   // Onboarding
@@ -143,8 +143,8 @@ const DEFAULT_CONFIG: TandemConfig = {
     wingmanPanelDefaultOpen: false,
     showBookmarksBar: true,
     activeBackend: 'tandem',
-    agentName: 'Wingman',
-    agentDisplayName: 'AI Wingman',
+    agentName: 'Ulejra Agent',
+    agentDisplayName: 'Ulejra Agent',
     quickLinks: DEFAULT_QUICK_LINKS,
     apiListenHost: '0.0.0.0',
     apiPort: API_PORT,

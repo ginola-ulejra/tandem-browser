@@ -44,8 +44,8 @@ describe('ConfigManager', () => {
       expect(config.general.wingmanPanelDefaultOpen).toBe(false);
       expect(config.general.showBookmarksBar).toBe(true);
       expect(config.general.activeBackend).toBe('tandem');
-      expect(config.general.agentName).toBe('Wingman');
-      expect(config.general.agentDisplayName).toBe('AI Wingman');
+      expect(config.general.agentName).toBe('Ulejra Agent');
+      expect(config.general.agentDisplayName).toBe('Ulejra Agent');
       expect(config.general.apiPort).toBe(8765);
       expect(config.general.quickLinks).toHaveLength(5);
       expect(config.general.quickLinks[0]).toMatchObject({

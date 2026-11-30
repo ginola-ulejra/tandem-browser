@@ -35,7 +35,7 @@ export function registerEventTools(server: McpServer): void {
 
   server.tool(
     'tandem_live_toggle',
-    'Toggle live monitoring mode on/off. When enabled, Wingman receives real-time browser events.',
+    'Toggle live monitoring mode on/off. When enabled, Ulejra Agent receives real-time browser events.',
     coerceShape({
       enabled: z.boolean().optional().describe('Set live mode on (true) or off (false). Omit to toggle.'),
     }),

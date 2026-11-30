@@ -50,7 +50,7 @@ export function createStreamingRenderer({ messagesEl }) {
     if (sourceClass === 'codex') return 'Codex';
     if (sourceClass === 'openclaw') return 'OpenClaw';
     if (sourceClass === 'tandem') return 'Ulejra';
-    return 'Wingman';
+    return 'Ulejra Agent';
   }
 
   function classForSource(sourceClass) {

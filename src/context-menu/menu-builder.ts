@@ -387,7 +387,7 @@ export class ContextMenuBuilder {
       const safeText = params.selectionText.replace(/[\u0000-\u001f]/g, ' ').trim();
       const truncatedForPrompt = safeText.length > 500 ? safeText.substring(0, 500) + '...' : safeText;
       menu.append(new MenuItem({
-        label: 'Ask Wingman about Selection',
+        label: 'Ask Ulejra Agent about Selection',
         click: () => {
           this.deps.panelManager.togglePanel(true);
           this.deps.win.webContents.send(IpcChannels.WINGMAN_CHAT_INJECT,
@@ -401,7 +401,7 @@ export class ContextMenuBuilder {
       // eslint-disable-next-line no-control-regex
       const safeSrc = params.srcURL.replace(/[\u0000-\u001f]/g, '').trim();
       menu.append(new MenuItem({
-        label: 'Ask Wingman about this Image',
+        label: 'Ask Ulejra Agent about this Image',
         click: () => {
           this.deps.panelManager.togglePanel(true);
           this.deps.win.webContents.send(IpcChannels.WINGMAN_CHAT_INJECT,
@@ -412,7 +412,7 @@ export class ContextMenuBuilder {
     }
 
     menu.append(new MenuItem({
-      label: 'Summarize Page with Wingman',
+      label: 'Summarize Page with Ulejra Agent',
       click: async () => {
         if (wc.isDestroyed()) return;
         this.deps.panelManager.togglePanel(true);
@@ -623,8 +623,8 @@ export class ContextMenuBuilder {
     const isAgentControlled = currentSource !== null && currentSource !== 'user';
     menu.append(new MenuItem({
       label: isAgentControlled
-        ? `Take back from ${currentSource === 'wingman' ? 'Wingman' : currentSource}`
-        : 'Let Wingman handle this tab',
+        ? `Take back from ${currentSource === 'wingman' ? 'Ulejra Agent' : currentSource}`
+        : 'Let Ulejra Agent handle this tab',
       click: () => {
         const nextSource = this.deps.tabManager.getTabSource(tabId);
         const newSource = nextSource !== null && nextSource !== 'user' ? 'user' : 'wingman';

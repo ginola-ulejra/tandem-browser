@@ -70,8 +70,8 @@
       <button class="ext-overflow-btn" id="ext-overflow-btn" title="Extensions" style="display:none;">🧩</button>
       <div class="ext-overflow-dropdown" id="ext-overflow-dropdown"></div>
     </div>
-    <div class="status-dot" id="status-dot" title="Connected to Wingman API"></div>
-    <span class="wingman-badge">🤖 Wingman</span>
+    <div class="status-dot" id="status-dot" title="Connected to Ulejra Agent API"></div>
+    <span class="wingman-badge">🤖 Ulejra Agent</span>
   </div>
 
   <!-- Bookmarks bar -->
@@ -157,7 +157,7 @@
         <button class="color-btn" data-color="#4285f4" style="background:#4285f4" title="Blue"></button>
         <div class="separator"></div>
         <button id="btn-draw-clear" title="Clear">🗑</button>
-        <button id="btn-snap-wingman" title="📸 Snap for Wingman">📸</button>
+        <button id="btn-snap-wingman" title="📸 Snap for Ulejra Agent">📸</button>
       </div>
     </div>
 
@@ -186,16 +186,16 @@
       <div class="onboarding-content">
         <div class="onboarding-step" id="onboarding-step-1">
           <h2>👋 Welcome to Ulejra</h2>
-          <p>You + Wingman = browse together. You drive, Wingman watches and helps.</p>
+          <p>You + Ulejra Agent = browse together. You drive, Ulejra Agent watches and helps.</p>
           <div class="onboarding-feature">
             <span class="onboarding-icon">⌘K</span>
-            <span>Open Wingman Panel</span>
+            <span>Open Ulejra Agent Panel</span>
           </div>
         </div>
 
         <div class="onboarding-step" id="onboarding-step-2" style="display:none;">
           <h2>📸 Screenshots & Annotations</h2>
-          <p>Draw on the page and take screenshots for Wingman.</p>
+          <p>Draw on the page and take screenshots for Ulejra Agent.</p>
           <div class="onboarding-feature">
             <span class="onboarding-icon">⌘⇧D</span>
             <span>Draw Mode</span>
@@ -208,7 +208,7 @@
 
         <div class="onboarding-step" id="onboarding-step-3" style="display:none;">
           <h2>🎙️ Voice Input</h2>
-          <p>Talk to Wingman with your voice.</p>
+          <p>Talk to Ulejra Agent with your voice.</p>
           <div class="onboarding-feature">
             <span class="onboarding-icon">⌘⇧M</span>
             <span>Start Voice Input</span>
@@ -271,11 +271,11 @@
     </div>
 
     <!-- Wingman Panel Toggle Button -->
-    <button class="wingman-panel-toggle" id="wingman-panel-toggle" title="Toggle Wingman panel">▶</button>
+    <button class="wingman-panel-toggle" id="wingman-panel-toggle" title="Toggle Ulejra Agent panel">▶</button>
     <!-- Wingman Panel (SHELL layer, NOT in webview — anti-detect!) -->
     <div class="wingman-panel" id="wingman-panel">
       <div class="panel-header">
-        <h2>🤖 Wingman</h2>
+        <h2>🤖 Ulejra Agent</h2>
         <button class="panel-tab" data-panel-tab="activity">Activity</button>
         <button class="panel-tab active" data-panel-tab="chat">Chat</button>
         <button class="panel-tab" data-panel-tab="screenshots">📸</button>
@@ -312,11 +312,11 @@
           <div class="chat-messages" id="chat-messages"></div>
           <div class="typing-indicator" id="typing-indicator">
             <div class="typing-dots"><span></span><span></span><span></span></div>
-            <span>Wingman is typing...</span>
+            <span>Ulejra Agent is typing...</span>
           </div>
           <div id="chat-image-preview" class="chat-image-preview" style="display:none;"></div>
           <div class="chat-input-wrap">
-            <textarea class="chat-input" id="chat-input" placeholder="Message to Wingman..." rows="1"></textarea>
+            <textarea class="chat-input" id="chat-input" placeholder="Message to Ulejra Agent..." rows="1"></textarea>
             <button class="chat-send-btn" id="chat-send-btn">▶</button>
           </div>
         </div>
@@ -402,7 +402,7 @@
   <!-- Wingman alert overlay -->
   <div class="wingman-overlay" id="wingman-overlay">
     <button class="dismiss" id="wingman-alert-dismiss">✕</button>
-    <h3 id="alert-title">🤖 Wingman needs you</h3>
+    <h3 id="alert-title">🤖 Ulejra Agent needs you</h3>
     <p id="alert-body">...</p>
   </div>
 
@@ -479,9 +479,9 @@
         </div>
 
         <div class="shortcut-group">
-          <h3>Wingman</h3>
-          <div class="shortcut-item" data-search="wingman panel toggle">
-            <span class="shortcut-desc">Wingman panel toggle</span>
+          <h3>Ulejra Agent</h3>
+          <div class="shortcut-item" data-search="ulejra agent wingman panel toggle">
+            <span class="shortcut-desc">Ulejra Agent panel toggle</span>
             <kbd class="shortcut">Cmd+K</kbd>
           </div>
           <div class="shortcut-item" data-search="voice input microphone">

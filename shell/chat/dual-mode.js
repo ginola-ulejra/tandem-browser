@@ -3,7 +3,7 @@
  *
  * Features:
  * - @claude → only ClaudeActivityBackend
- * - @wingman → only OpenClawBackend
+ * - @agent (or @wingman) → only OpenClawBackend
  * - No @-mention in "both" mode → both backends
  * - Answers labeled per source (source: 'openclaw' | 'claude')
  * - Each answer arrives independently and is shown separately
@@ -53,8 +53,10 @@ class DualMode {
     if (lc.startsWith('@claude ') || lc === '@claude') {
       return { target: 'claude', cleanText: trimmed.slice(7).trim() };
     }
-    if (lc.startsWith('@wingman ') || lc === '@wingman') {
-      return { target: 'openclaw', cleanText: trimmed.slice(5).trim() };
+    for (const mention of ['@agent', '@wingman']) {
+      if (lc.startsWith(mention + ' ') || lc === mention) {
+        return { target: 'openclaw', cleanText: trimmed.slice(mention.length).trim() };
+      }
     }
 
     return { target: 'both', cleanText: trimmed };
@@ -63,7 +65,7 @@ class DualMode {
   /**
    * Send a message with @-mention routing.
    * - @claude → only claude backend
-   * - @wingman → only openclaw backend
+   * - @agent (or @wingman) → only openclaw backend
    * - no mention → both backends
    */
   async sendMessage(text) {

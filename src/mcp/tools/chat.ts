@@ -11,7 +11,7 @@ function buildAgentChatBody(text: string): { text: string; from?: string } {
 export function registerChatTools(server: McpServer): void {
   server.tool(
     'tandem_send_message',
-    'Send a message that appears in the Wingman chat panel (visible to the human)',
+    'Send a message that appears in the Ulejra Agent chat panel (visible to the human)',
     {
       text: z.string().describe('Message text to display'),
     },
@@ -23,9 +23,9 @@ export function registerChatTools(server: McpServer): void {
 
   server.tool(
     'tandem_chat_reply',
-    'Reply into the Wingman chat panel as the connected agent through Ulejra local chat',
+    'Reply into the Ulejra Agent chat panel as the connected agent through Ulejra local chat',
     {
-      text: z.string().describe('Reply text to display in the Wingman chat'),
+      text: z.string().describe('Reply text to display in the Ulejra Agent chat'),
     },
     async ({ text }) => {
       await apiCall('POST', '/chat/messages', buildAgentChatBody(text));
@@ -35,7 +35,7 @@ export function registerChatTools(server: McpServer): void {
 
   server.tool(
     'tandem_get_chat_history',
-    'Get recent chat messages from the Wingman panel',
+    'Get recent chat messages from the Ulejra Agent panel',
     coerceShape({
       limit: z.number().optional().default(20).describe('Number of messages to return (default: 20)'),
     }),
@@ -55,7 +55,7 @@ export function registerChatTools(server: McpServer): void {
 
   server.tool(
     'tandem_chat_wait_for_message',
-    'Wait for new Wingman chat messages after a known message id',
+    'Wait for new Ulejra Agent chat messages after a known message id',
     coerceShape({
       sinceId: z.number().optional().default(0).describe('Only return messages with id greater than this value'),
       timeoutMs: z.number().optional().default(30000).describe('Maximum wait in milliseconds, capped by Ulejra'),
@@ -80,9 +80,9 @@ export function registerChatTools(server: McpServer): void {
 
   server.tool(
     'tandem_chat_set_typing',
-    'Set the Wingman typing indicator in the chat panel',
+    'Set the Ulejra Agent typing indicator in the chat panel',
     {
-      typing: z.boolean().describe('Whether the Wingman typing indicator should be shown'),
+      typing: z.boolean().describe('Whether the Ulejra Agent typing indicator should be shown'),
     },
     async ({ typing }) => {
       await apiCall('POST', '/chat/typing', { typing });
@@ -92,7 +92,7 @@ export function registerChatTools(server: McpServer): void {
 
   server.tool(
     'tandem_chat_status',
-    'Get Ulejra local chat bus status for MCP/API Wingman chat',
+    'Get Ulejra local chat bus status for MCP/API Ulejra Agent chat',
     async () => {
       const data = await apiCall('GET', '/chat/status');
       return {
@@ -145,7 +145,7 @@ export function registerChatTools(server: McpServer): void {
 
   server.tool(
     'tandem_wingman_alert',
-    'Legacy compatibility alert: show a native Wingman alert and create an open needs_human handoff for the user',
+    'Legacy compatibility alert: show a native Ulejra Agent alert and create an open needs_human handoff for the user',
     {
       message: z.string().describe('Alert message to display'),
       level: z.enum(['info', 'warning', 'error']).optional().describe('Alert level (default: info)'),

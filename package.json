@@ -92,6 +92,11 @@
   "productName": "Ulejra",
   "build": {
     "appId": "com.ulejra.desktop",
+    "extraMetadata": {
+      "author": {
+        "name": "Ulejra"
+      }
+    },
     "artifactName": "ulejra-${version}-${arch}.${ext}",
     "icon": "build/icon.png",
     "files": [
@@ -141,7 +146,7 @@
         }
       ],
       "artifactName": "ulejra-${version}-${arch}.${ext}",
-      "signAndEditExecutable": false,
+      "signExecutable": false,
       "publish": null,
       "files": [
         "!node_modules/onnxruntime-node/bin/napi-v6/{darwin,linux}/**",

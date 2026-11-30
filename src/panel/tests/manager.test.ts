@@ -38,13 +38,13 @@ describe('PanelManager reply notifications', () => {
     vi.clearAllMocks();
   });
 
-  it('notifies when Wingman replies while the panel is closed', () => {
+  it('notifies when Ulejra Agent replies while the panel is closed', () => {
     const win = createWindowStub();
     const manager = new PanelManager(win as never);
 
     manager.addChatMessage('wingman', 'Here is the answer you asked for.');
 
-    expect(wingmanAlert).toHaveBeenCalledWith('Wingman replied', 'Here is the answer you asked for.');
+    expect(wingmanAlert).toHaveBeenCalledWith('Ulejra Agent replied', 'Here is the answer you asked for.');
   });
 
   it('does not notify when the panel is open', () => {
@@ -145,6 +145,6 @@ describe('PanelManager reply notifications', () => {
 
     manager.addChatMessage('wingman', '', 'chat-123.png');
 
-    expect(wingmanAlert).toHaveBeenCalledWith('Wingman replied', 'Sent an image.');
+    expect(wingmanAlert).toHaveBeenCalledWith('Ulejra Agent replied', 'Sent an image.');
   });
 });

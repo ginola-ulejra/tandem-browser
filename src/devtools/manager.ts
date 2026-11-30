@@ -468,7 +468,7 @@ export class DevToolsManager {
       await this.injectWingmanListeners(wc);
       this.wingmanBindingsInstalled.add(wc.id);
     } catch (e) {
-      log.warn('⚠️ Wingman Vision bindings failed:', e instanceof Error ? e.message : e);
+      log.warn('⚠️ Ulejra Agent Vision bindings failed:', e instanceof Error ? e.message : e);
     }
   }
 

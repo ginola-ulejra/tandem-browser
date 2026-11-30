@@ -161,15 +161,15 @@ export function initChat() {
       const anyConnected = ocConn || clConn;
       wsDot.style.background = anyConnected ? 'var(--success)' : 'var(--accent)';
       if (bothConnected) {
-        wsStatusText.textContent = 'Wingman + Claude Connected';
+        wsStatusText.textContent = 'Ulejra Agent + Claude Connected';
       } else if (ocConn) {
-        wsStatusText.textContent = 'Wingman Connected, Claude Disconnected';
+        wsStatusText.textContent = 'Ulejra Agent Connected, Claude Disconnected';
       } else if (clConn) {
-        wsStatusText.textContent = 'Wingman Disconnected, Claude Connected';
+        wsStatusText.textContent = 'Ulejra Agent Disconnected, Claude Connected';
       } else {
-        wsStatusText.textContent = 'Wingman + Claude Disconnected';
+        wsStatusText.textContent = 'Ulejra Agent + Claude Disconnected';
       }
-      inputEl.placeholder = 'Message to Wingman & Claude... (@wingman/@claude for specific)';
+      inputEl.placeholder = 'Message to Ulejra Agent & Claude... (@agent/@claude for specific)';
     } else {
       // Single backend mode
       const backend = router.getActive();
@@ -181,9 +181,9 @@ export function initChat() {
       if (activeId === 'claude') {
         inputEl.placeholder = 'Message to Claude...';
       } else if (activeId === 'tandem') {
-        inputEl.placeholder = 'Message to Ulejra Wingman...';
+        inputEl.placeholder = 'Message to Ulejra Agent...';
       } else {
-        inputEl.placeholder = 'Message to Wingman...';
+        inputEl.placeholder = 'Message to Ulejra Agent...';
       }
     }
 
@@ -195,9 +195,9 @@ export function initChat() {
       } else if (activeId === 'claude') {
         typingText.textContent = 'Claude is thinking...';
       } else if (activeId === 'tandem') {
-        typingText.textContent = 'Ulejra Wingman is thinking...';
+        typingText.textContent = 'Ulejra Agent is thinking...';
       } else {
-        typingText.textContent = 'Wingman is typing...';
+        typingText.textContent = 'Ulejra Agent is typing...';
       }
     }
   }
@@ -327,7 +327,7 @@ export function initChat() {
     typingEl.classList.toggle('active', typing);
     const typingText = typingEl.querySelector('span:last-child');
     if (typingText && typing) {
-      const name = backendId === 'openclaw' ? 'Wingman' : 'Claude';
+      const name = backendId === 'openclaw' ? 'Ulejra Agent' : 'Claude';
       typingText.textContent = `${name} is typing...`;
     }
   });
@@ -504,7 +504,7 @@ export function initChat() {
         if (sentViaGateway) {
           void persistChatMessage('user', text);
         } else {
-          appendMessage('assistant', '⚠️ Wingman could not reach OpenClaw.', Date.now(), 'wingman');
+          appendMessage('assistant', '⚠️ Ulejra Agent could not reach OpenClaw.', Date.now(), 'wingman');
         }
       } else {
         // Local and Claude backends both expose their own connection state.

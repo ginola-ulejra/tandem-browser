@@ -172,7 +172,7 @@ export class HeadlessManager {
       show: false,
       width: 1400,
       height: 900,
-      title: '🤖 Wingman — Background',
+      title: '🤖 Ulejra Agent — Background',
       webPreferences: {
         partition,
         contextIsolation: true,
@@ -244,7 +244,7 @@ export class HeadlessManager {
 
       if (found && !this.captchaDetected) {
         this.captchaDetected = true;
-        this.showWithAlert('Captcha detected!', 'The AI wingman needs help — please solve the captcha.');
+        this.showWithAlert('Captcha detected!', 'Ulejra Agent needs help — please solve the captcha.');
       } else if (!found) {
         this.captchaDetected = false;
       }

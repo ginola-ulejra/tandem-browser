@@ -139,7 +139,7 @@ export function registerIpcHandlers(deps: IpcDeps): void {
   // macOS). Deliberately loose — any renderer on the shared preload can
   // send this; the trust model covers "team-initiated" calls.
   ipcMain.on(IpcChannels.WINGMAN_RE_ALERT, (_event, data: { title?: unknown; body?: unknown }) => {
-    const title = typeof data?.title === 'string' && data.title.trim() ? data.title : 'Wingman needs you';
+    const title = typeof data?.title === 'string' && data.title.trim() ? data.title : 'Ulejra Agent needs you';
     const body = typeof data?.body === 'string' ? data.body : '';
     wingmanAlert(title, body);
   });
@@ -738,7 +738,7 @@ export function registerIpcHandlers(deps: IpcDeps): void {
         ],
       },
       {
-        label: 'Wingman',
+        label: 'Ulejra Agent',
         submenu: [
           { label: 'Toggle Panel', accelerator: acc('K'), click: () => send('toggle-panel') },
           { label: 'Voice Input', accelerator: acc('Shift+M'), click: () => send('voice-input') },

@@ -166,7 +166,7 @@ export function registerMediaTools(server: McpServer): void {
 
   server.tool(
     'tandem_panel_toggle',
-    'Toggle the Wingman side panel open/closed.',
+    'Toggle the Ulejra Agent side panel open/closed.',
     coerceShape({
       open: z.boolean().optional().describe('Set panel open (true) or closed (false). Omit to toggle.'),
     }),
@@ -183,9 +183,9 @@ export function registerMediaTools(server: McpServer): void {
 
   server.tool(
     'tandem_wingman_stream_toggle',
-    'Toggle Wingman activity streaming to OpenClaw on/off.',
+    'Toggle Ulejra Agent activity streaming to OpenClaw on/off.',
     coerceShape({
-      enabled: z.boolean().describe('Enable (true) or disable (false) the wingman stream'),
+      enabled: z.boolean().describe('Enable (true) or disable (false) the Ulejra Agent stream'),
     }),
     async ({ enabled }) => {
       const data = await apiCall('POST', '/wingman-stream/toggle', { enabled });
@@ -196,7 +196,7 @@ export function registerMediaTools(server: McpServer): void {
 
   server.tool(
     'tandem_wingman_stream_status',
-    'Get current Wingman stream status (enabled/disabled).',
+    'Get current Ulejra Agent stream status (enabled/disabled).',
     async () => {
       const data = await apiCall('GET', '/wingman-stream/status');
       return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };

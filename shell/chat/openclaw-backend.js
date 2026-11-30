@@ -9,7 +9,7 @@
 class OpenClawBackend {
   constructor() {
     this.id = 'openclaw';
-    this.name = 'Wingman';
+    this.name = 'Ulejra Agent';
     this.icon = '🐙';
 
     this._ws = null;
