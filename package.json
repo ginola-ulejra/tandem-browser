@@ -31,6 +31,7 @@
     "watch": "tsc -w",
     "build": "tsc && npm run bundle:preload && electron-builder",
     "dist:win": "npm run compile && node scripts/prepare-win-build.js && electron-builder --win --x64 -c.npmRebuild=false",
+    "dist:win:release": "ULEJRA_REQUIRE_SIGNING=1 npm run dist:win",
     "bundle:preload": "esbuild dist/preload/index.js --bundle --platform=node --external:electron --outfile=dist/preload/index.js --allow-overwrite",
     "mcp": "node dist/mcp/server.js",
     "postinstall": "electron-rebuild -f -w better-sqlite3",
@@ -146,7 +147,12 @@
         }
       ],
       "artifactName": "ulejra-${version}-${arch}.${ext}",
-      "signExecutable": false,
+      "signtoolOptions": {
+        "sign": "./scripts/sign-win.js",
+        "signingHashAlgorithms": [
+          "sha256"
+        ]
+      },
       "publish": null,
       "files": [
         "!node_modules/onnxruntime-node/bin/napi-v6/{darwin,linux}/**",
