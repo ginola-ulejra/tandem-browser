@@ -208,7 +208,7 @@ function renderAboutPanel() {
     <div class="about-panel-wrapper">
       <img class="about-logo" src="ulejra-logo.png" alt="Ulejra">
       <div class="about-title"><span class="about-t">U</span><span class="about-rest">lejra</span></div>
-      <div class="about-subtitle">AI Browser for Business</div>
+      <div class="about-subtitle">Your verified agent.</div>
       <div class="about-version" id="about-version-text">...</div>
       <div class="about-info">
         You browse, your Ulejra assistant helps.<br>
