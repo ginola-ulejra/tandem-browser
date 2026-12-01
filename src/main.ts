@@ -950,6 +950,11 @@ async function startAPI(win: BrowserWindow): Promise<void> {
 
 
 void app.whenReady().then(async () => {
+  // `npm start` runs the stock Electron.app from node_modules, whose dock icon is Electron's.
+  // Packaged builds carry the Ulejra icon in their bundle already.
+  if (process.platform === 'darwin' && !app.isPackaged) {
+    app.dock?.setIcon(path.join(__dirname, '..', 'build', 'icon.png'));
+  }
   const platform = selectPlatform();
   const win = await createWindow();
   await startAPI(win);

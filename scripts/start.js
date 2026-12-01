@@ -154,6 +154,66 @@ async function clearMacOSQuarantine() {
   }
 }
 
+function runQuiet(command, args) {
+  return new Promise((resolve) => {
+    execFile(command, args, { cwd: root }, (error, stdout) => {
+      resolve({ error, stdout: stdout || '' });
+    });
+  });
+}
+
+/**
+ * `npm start` runs the stock Electron.app from node_modules, so macOS shows "Electron" and the
+ * Electron icon in the Dock, the menu bar and Cmd-Tab. Rename that dev bundle to Ulejra and give it
+ * build/icon.png. The bundle is ad-hoc, linker-signed (Info.plist and resources are not sealed),
+ * so this keeps its signature valid. Reinstalling electron brings the stock bundle back; the next
+ * start patches it again.
+ */
+async function brandMacOSDevApp() {
+  if (process.platform !== 'darwin') return;
+
+  const appDir = path.join(root, 'node_modules', 'electron', 'dist', 'Electron.app');
+  const plist = path.join(appDir, 'Contents', 'Info.plist');
+  const sourceIcon = path.join(root, 'build', 'icon.png');
+  if (!fs.existsSync(plist) || !fs.existsSync(sourceIcon)) return;
+
+  const current = await runQuiet('plutil', ['-extract', 'CFBundleName', 'raw', plist]);
+  if (current.stdout.trim() === 'Ulejra') return;
+
+  try {
+    for (const key of ['CFBundleName', 'CFBundleDisplayName']) {
+      const result = await runQuiet('plutil', ['-replace', key, '-string', 'Ulejra', plist]);
+      if (result.error) throw result.error;
+    }
+
+    const iconFile = (await runQuiet('plutil', ['-extract', 'CFBundleIconFile', 'raw', plist])).stdout.trim() || 'electron.icns';
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'ulejra-icon-'));
+    const iconset = path.join(work, 'icon.iconset');
+    fs.mkdirSync(iconset);
+    for (const size of [16, 32, 128, 256, 512]) {
+      for (const scale of [1, 2]) {
+        const px = String(size * scale);
+        const name = scale === 1 ? `icon_${size}x${size}.png` : `icon_${size}x${size}@2x.png`;
+        const result = await runQuiet('sips', ['-z', px, px, sourceIcon, '--out', path.join(iconset, name)]);
+        if (result.error) throw result.error;
+      }
+    }
+    const icns = path.join(work, 'icon.icns');
+    const built = await runQuiet('iconutil', ['-c', 'icns', iconset, '-o', icns]);
+    if (built.error) throw built.error;
+    fs.copyFileSync(icns, path.join(appDir, 'Contents', 'Resources', iconFile));
+    fs.rmSync(work, { recursive: true, force: true });
+
+    // Make the Dock and Cmd-Tab pick up the new name and icon instead of their cached copies.
+    const now = new Date();
+    fs.utimesSync(appDir, now, now);
+    await runQuiet('/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister', ['-f', appDir]);
+    console.log('[start] Branded dev Electron.app as Ulejra');
+  } catch (error) {
+    console.warn('[start] Could not brand dev Electron.app as Ulejra:', error.message);
+  }
+}
+
 async function killUnixPortProcess() {
   const result = await runLsofPortLookup();
   const pids = result.stdout
@@ -316,6 +376,7 @@ async function main() {
   await runCompile();
   await clearMacOSQuarantine();
   await cleanupApiPort();
+  await brandMacOSDevApp();
   clearServiceWorkerScriptCache();
   startElectron();
 }
