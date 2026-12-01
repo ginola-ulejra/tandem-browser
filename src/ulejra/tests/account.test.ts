@@ -92,6 +92,17 @@ describe('UlejraAccount', () => {
     expect(secrets.values.size).toBe(0);
   });
 
+  it('asks to sign up, and reports an address that already has an account', async () => {
+    const { account, fetchImpl } = setup([
+      () => json({ code: 'account_exists', message: 'This email already has an account. Sign in instead.' }, { status: 409 }),
+    ]);
+    await expect(account.requestCode('sme@example.com', 'signup')).rejects.toMatchObject({
+      code: 'account_exists',
+      message: 'This email already has an account. Sign in instead.',
+    });
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body as string)).toEqual({ email: 'sme@example.com', intent: 'signup' });
+  });
+
   it('uses the code sent moments ago instead of failing on the resend cooldown', async () => {
     const { account } = setup([
       () => json({ code: 'resend_too_soon', message: 'Wait 42 seconds', retryAfterSec: 42 }, { status: 429 }),

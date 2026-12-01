@@ -13,6 +13,7 @@ const STATUS_FOR: Record<UlejraAccountErrorCode, number> = {
   invalid_email: 400,
   invalid_code: 400,
   invalid_name: 400,
+  account_exists: 409,
   code_login_unavailable: 400,
   two_factor_unsupported: 400,
   rate_limited: 429,
@@ -46,7 +47,10 @@ export function registerUlejraRoutes(router: Router, ctx: RouteContext): void {
   }), async (req: Request, res: Response) => {
     try {
       const email = typeof req.body?.email === 'string' ? req.body.email : '';
-      res.json({ ok: true, ...(await ctx.ulejraAccount.requestCode(email)) });
+      const sent = req.body?.intent === 'signup'
+        ? await ctx.ulejraAccount.requestCode(email, 'signup')
+        : await ctx.ulejraAccount.requestCode(email);
+      res.json({ ok: true, ...sent });
     } catch (e) {
       sendAccountError(res, e);
     }
@@ -62,7 +66,10 @@ export function registerUlejraRoutes(router: Router, ctx: RouteContext): void {
       const email = typeof req.body?.email === 'string' ? req.body.email : '';
       const code = typeof req.body?.code === 'string' ? req.body.code : '';
       const name = typeof req.body?.name === 'string' ? req.body.name : undefined;
-      res.json({ ok: true, ...(await ctx.ulejraAccount.verifyCode(email, code, name)) });
+      const result = req.body?.intent === 'signup'
+        ? await ctx.ulejraAccount.verifyCode(email, code, name, 'signup')
+        : await ctx.ulejraAccount.verifyCode(email, code, name);
+      res.json({ ok: true, ...result });
     } catch (e) {
       sendAccountError(res, e);
     }

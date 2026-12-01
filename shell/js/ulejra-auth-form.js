@@ -123,6 +123,14 @@
       if (left <= 0) clearInterval(state.timer);
     }
 
+    /** Sign-up with an address that already has an account: switch to sign-in, email kept. */
+    function showAccountExists(email) {
+      setMode('signin', false);
+      emailInput.value = email;
+      emailError.textContent = 'This email already has an account. Sign in instead.';
+      sendButton.focus();
+    }
+
     async function sendCode(fromCodeStep) {
       const errorEl = fromCodeStep ? codeError : emailError;
       const button = fromCodeStep ? resendButton : sendButton;
@@ -143,8 +151,15 @@
       }
       button.disabled = true;
       try {
-        const { ok, body } = await post('/integrations/ulejra/code/request', { email });
+        const { ok, body } = await post('/integrations/ulejra/code/request', {
+          email,
+          ...(state.mode === 'signup' ? { intent: 'signup' } : {}),
+        });
         if (!ok) {
+          if (body.code === 'account_exists') {
+            showAccountExists(email);
+            return;
+          }
           errorEl.textContent = body.error || 'The code could not be sent.';
           return;
         }
@@ -190,8 +205,13 @@
           email: state.email,
           code,
           ...(name ? { name } : {}),
+          ...(state.mode === 'signup' ? { intent: 'signup' } : {}),
         });
         if (!ok) {
+          if (body.code === 'account_exists') {
+            showAccountExists(state.email);
+            return;
+          }
           codeError.textContent = body.error || 'Sign-in failed.';
           return;
         }

@@ -51,6 +51,30 @@ describe('Ulejra account routes', () => {
     expect(ctx.ulejraAccount.requestCode).toHaveBeenCalledWith('sme@example.com');
   });
 
+  it('passes a sign-up on, and answers 409 for an address that already has an account', async () => {
+    vi.mocked(ctx.ulejraAccount.requestCode).mockRejectedValue(
+      new UlejraAccountError('account_exists', 'This email already has an account. Sign in instead.'),
+    );
+    const res = await request(app)
+      .post('/integrations/ulejra/code/request')
+      .send({ email: 'sme@example.com', intent: 'signup' });
+    expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({ ok: false, code: 'account_exists' });
+    expect(ctx.ulejraAccount.requestCode).toHaveBeenCalledWith('sme@example.com', 'signup');
+  });
+
+  it('passes the sign-up intent on when redeeming a code', async () => {
+    vi.mocked(ctx.ulejraAccount.verifyCode).mockResolvedValue({
+      signedIn: false,
+      nameRequired: true,
+      backendUrl: 'http://localhost:3080',
+    });
+    await request(app)
+      .post('/integrations/ulejra/code/verify')
+      .send({ email: 'new@example.com', code: '123456', name: 'Warung Sari', intent: 'signup' });
+    expect(ctx.ulejraAccount.verifyCode).toHaveBeenCalledWith('new@example.com', '123456', 'Warung Sari', 'signup');
+  });
+
   it('signs in with the emailed code', async () => {
     vi.mocked(ctx.ulejraAccount.verifyCode).mockResolvedValue({
       signedIn: true,

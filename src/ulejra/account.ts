@@ -40,6 +40,7 @@ export type UlejraAccountErrorCode =
   | 'invalid_email'
   | 'invalid_code'
   | 'invalid_name'
+  | 'account_exists'
   | 'code_login_unavailable'
   | 'two_factor_unsupported'
   | 'rate_limited'
@@ -183,14 +184,17 @@ export class UlejraAccount {
     return this.configManager.getConfig().ulejra.backendUrl;
   }
 
-  /** Emails a 6-digit sign-in code. The answer does not say whether the address has an account. */
-  async requestCode(email: string): Promise<UlejraCodeSent> {
+  /**
+   * Emails a 6-digit sign-in code. From sign-in the answer does not say whether the address has an
+   * account; with `intent: 'signup'` an address that already has one is refused (`account_exists`).
+   */
+  async requestCode(email: string, intent?: 'signup'): Promise<UlejraCodeSent> {
     const origin = resolveBackendOrigin(this.backendUrl());
     const address = normalizeEmail(email);
     const response = await this.request(`${origin}/api/auth/email-code/request`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ email: address }),
+      body: JSON.stringify({ email: address, ...(intent ? { intent } : {}) }),
     });
     const answer = await readAnswer(response);
     if (response.ok) {
@@ -207,7 +211,12 @@ export class UlejraAccount {
    * Redeems an emailed code: signs in, or creates the account when the address has none and a
    * name is given. Without a name for a new address the answer is `nameRequired`.
    */
-  async verifyCode(email: string, code: string, name?: string): Promise<UlejraAccountStatus | UlejraNameRequired> {
+  async verifyCode(
+    email: string,
+    code: string,
+    name?: string,
+    intent?: 'signup',
+  ): Promise<UlejraAccountStatus | UlejraNameRequired> {
     const origin = resolveBackendOrigin(this.backendUrl());
     const address = normalizeEmail(email);
     const digits = code.replace(/\s/g, '');
@@ -218,7 +227,12 @@ export class UlejraAccount {
     const response = await this.request(`${origin}/api/auth/email-code/verify`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ email: address, code: digits, ...(trimmedName ? { name: trimmedName } : {}) }),
+      body: JSON.stringify({
+        email: address,
+        code: digits,
+        ...(trimmedName ? { name: trimmedName } : {}),
+        ...(intent ? { intent } : {}),
+      }),
     });
     if (!response.ok) {
       throw this.codeError(response.status, await readAnswer(response), 'The code could not be checked.');
@@ -266,6 +280,9 @@ export class UlejraAccount {
     }
     if (answer.code === 'invalid_code') {
       return new UlejraAccountError('invalid_code', message);
+    }
+    if (answer.code === 'account_exists') {
+      return new UlejraAccountError('account_exists', message);
     }
     if (answer.code === 'invalid_name') {
       return new UlejraAccountError('invalid_name', message);
