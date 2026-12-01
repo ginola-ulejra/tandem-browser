@@ -147,8 +147,7 @@ async function runCompile() {
 async function clearMacOSQuarantine() {
   if (process.platform !== 'darwin') return;
 
-  const electronApp = path.join(root, 'node_modules', 'electron', 'dist', 'Electron.app');
-  const result = await runXattrClear(electronApp);
+  const result = await runXattrClear(STOCK_MAC_APP);
   if (!result.error) {
     console.log('[start] Cleared macOS quarantine flags');
   }
@@ -162,25 +161,42 @@ function runQuiet(command, args) {
   });
 }
 
+const STOCK_MAC_APP = path.join(root, 'node_modules', 'electron', 'dist', 'Electron.app');
+const DEV_MAC_DIR = path.join(root, 'node_modules', '.ulejra-dev');
+const DEV_MAC_APP = path.join(DEV_MAC_DIR, 'Ulejra.app');
+const LSREGISTER = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister';
+
 /**
- * `npm start` runs the stock Electron.app from node_modules, so macOS shows "Electron" and the
- * Electron icon in the Dock, the menu bar and Cmd-Tab. Rename that dev bundle to Ulejra and give it
- * build/icon.png. The bundle is ad-hoc, linker-signed (Info.plist and resources are not sealed),
- * so this keeps its signature valid. Reinstalling electron brings the stock bundle back; the next
- * start patches it again.
+ * `npm start` would run the stock Electron.app from node_modules, which macOS shows as "Electron"
+ * with the Electron icon in the Dock, the menu bar and Cmd-Tab. The Dock takes the name from the
+ * bundle's folder name, so a renamed Info.plist is not enough: run a clone named Ulejra.app
+ * (node_modules/.ulejra-dev, an APFS clone, so no extra disk) with the Ulejra name and
+ * build/icon.png. The stock bundle stays untouched for electron-builder and require('electron').
+ * Electron's bundle is ad-hoc, linker-signed (Info.plist and resources are not sealed), so the
+ * edits keep its signature valid. The clone is rebuilt when the electron version changes.
+ * Returns the bundle to launch: the clone, or the stock bundle if the clone cannot be made.
  */
-async function brandMacOSDevApp() {
-  if (process.platform !== 'darwin') return;
-
-  const appDir = path.join(root, 'node_modules', 'electron', 'dist', 'Electron.app');
-  const plist = path.join(appDir, 'Contents', 'Info.plist');
+async function prepareMacOSDevApp() {
   const sourceIcon = path.join(root, 'build', 'icon.png');
-  if (!fs.existsSync(plist) || !fs.existsSync(sourceIcon)) return;
-
-  const current = await runQuiet('plutil', ['-extract', 'CFBundleName', 'raw', plist]);
-  if (current.stdout.trim() === 'Ulejra') return;
+  const stamp = path.join(DEV_MAC_DIR, 'electron-version');
+  let version = '';
+  try {
+    version = require(path.join(root, 'node_modules', 'electron', 'package.json')).version;
+  } catch {}
 
   try {
+    if (fs.existsSync(path.join(DEV_MAC_APP, 'Contents', 'MacOS', 'Electron'))
+      && fs.existsSync(stamp) && fs.readFileSync(stamp, 'utf-8') === version) {
+      return DEV_MAC_APP;
+    }
+
+    fs.rmSync(DEV_MAC_DIR, { recursive: true, force: true });
+    fs.mkdirSync(DEV_MAC_DIR, { recursive: true });
+    let copied = await runQuiet('cp', ['-cR', STOCK_MAC_APP, DEV_MAC_APP]);
+    if (copied.error) copied = await runQuiet('cp', ['-R', STOCK_MAC_APP, DEV_MAC_APP]);
+    if (copied.error) throw copied.error;
+
+    const plist = path.join(DEV_MAC_APP, 'Contents', 'Info.plist');
     for (const key of ['CFBundleName', 'CFBundleDisplayName']) {
       const result = await runQuiet('plutil', ['-replace', key, '-string', 'Ulejra', plist]);
       if (result.error) throw result.error;
@@ -188,29 +204,34 @@ async function brandMacOSDevApp() {
 
     const iconFile = (await runQuiet('plutil', ['-extract', 'CFBundleIconFile', 'raw', plist])).stdout.trim() || 'electron.icns';
     const work = fs.mkdtempSync(path.join(os.tmpdir(), 'ulejra-icon-'));
-    const iconset = path.join(work, 'icon.iconset');
-    fs.mkdirSync(iconset);
-    for (const size of [16, 32, 128, 256, 512]) {
-      for (const scale of [1, 2]) {
-        const px = String(size * scale);
-        const name = scale === 1 ? `icon_${size}x${size}.png` : `icon_${size}x${size}@2x.png`;
-        const result = await runQuiet('sips', ['-z', px, px, sourceIcon, '--out', path.join(iconset, name)]);
-        if (result.error) throw result.error;
+    try {
+      const iconset = path.join(work, 'icon.iconset');
+      fs.mkdirSync(iconset);
+      for (const size of [16, 32, 128, 256, 512]) {
+        for (const scale of [1, 2]) {
+          const px = String(size * scale);
+          const name = scale === 1 ? `icon_${size}x${size}.png` : `icon_${size}x${size}@2x.png`;
+          const result = await runQuiet('sips', ['-z', px, px, sourceIcon, '--out', path.join(iconset, name)]);
+          if (result.error) throw result.error;
+        }
       }
+      const icns = path.join(work, 'icon.icns');
+      const built = await runQuiet('iconutil', ['-c', 'icns', iconset, '-o', icns]);
+      if (built.error) throw built.error;
+      fs.copyFileSync(icns, path.join(DEV_MAC_APP, 'Contents', 'Resources', iconFile));
+    } finally {
+      fs.rmSync(work, { recursive: true, force: true });
     }
-    const icns = path.join(work, 'icon.icns');
-    const built = await runQuiet('iconutil', ['-c', 'icns', iconset, '-o', icns]);
-    if (built.error) throw built.error;
-    fs.copyFileSync(icns, path.join(appDir, 'Contents', 'Resources', iconFile));
-    fs.rmSync(work, { recursive: true, force: true });
 
-    // Make the Dock and Cmd-Tab pick up the new name and icon instead of their cached copies.
-    const now = new Date();
-    fs.utimesSync(appDir, now, now);
-    await runQuiet('/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister', ['-f', appDir]);
-    console.log('[start] Branded dev Electron.app as Ulejra');
+    await runXattrClear(DEV_MAC_APP);
+    await runQuiet(LSREGISTER, ['-f', DEV_MAC_APP]);
+    fs.writeFileSync(stamp, version);
+    console.log('[start] Prepared dev app bundle node_modules/.ulejra-dev/Ulejra.app');
+    return DEV_MAC_APP;
   } catch (error) {
-    console.warn('[start] Could not brand dev Electron.app as Ulejra:', error.message);
+    console.warn('[start] Could not prepare Ulejra.app, running the stock Electron.app:', error.message);
+    fs.rmSync(DEV_MAC_DIR, { recursive: true, force: true });
+    return STOCK_MAC_APP;
   }
 }
 
@@ -334,9 +355,9 @@ function clearServiceWorkerScriptCache() {
   } catch {}
 }
 
-function electronExecutablePath() {
+function electronExecutablePath(macApp) {
   if (process.platform === 'darwin') {
-    return path.join(root, 'node_modules', 'electron', 'dist', 'Electron.app', 'Contents', 'MacOS', 'Electron');
+    return path.join(macApp || STOCK_MAC_APP, 'Contents', 'MacOS', 'Electron');
   }
 
   if (process.platform === 'win32') {
@@ -346,13 +367,13 @@ function electronExecutablePath() {
   return path.join(root, 'node_modules', 'electron', 'dist', 'electron');
 }
 
-function startElectron() {
+function startElectron(macApp) {
   const cleanEnv = { ...process.env };
   delete cleanEnv.ELECTRON_RUN_AS_NODE;
   delete cleanEnv.ATOM_SHELL_INTERNAL_RUN_AS_NODE;
 
   console.log('[start] Starting Tandem Browser...');
-  const child = spawn(electronExecutablePath(), ['.'], {
+  const child = spawn(electronExecutablePath(macApp), ['.'], {
     stdio: 'inherit',
     cwd: root,
     env: cleanEnv,
@@ -376,9 +397,9 @@ async function main() {
   await runCompile();
   await clearMacOSQuarantine();
   await cleanupApiPort();
-  await brandMacOSDevApp();
   clearServiceWorkerScriptCache();
-  startElectron();
+  const macApp = process.platform === 'darwin' ? await prepareMacOSDevApp() : undefined;
+  startElectron(macApp);
 }
 
 main().catch((error) => {
