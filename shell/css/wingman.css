@@ -628,6 +628,39 @@
     }
 
     /* Backend selector (Phase 3) */
+    /* Issue #7: "Chat as" a team agent. */
+    .ulejra-team-picker {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      color: var(--text-dim);
+      border-bottom: 1px solid var(--border-color);
+      flex-shrink: 0;
+    }
+
+    .ulejra-team-picker[hidden] {
+      display: none;
+    }
+
+    .ulejra-team-picker select {
+      flex: 1;
+      min-width: 0;
+      min-height: 24px;
+      padding: 2px 6px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+    }
+
+    .ulejra-team-picker select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
     .chat-backend-selector {
       display: flex;
       gap: 4px;

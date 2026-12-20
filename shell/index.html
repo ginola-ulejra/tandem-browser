@@ -309,6 +309,12 @@
               style="width:7px;height:7px;border-radius:50%;background:var(--accent);"></span>
             <span id="ws-status-text">Disconnected</span>
           </div>
+          <!-- Issue #7: which of the business's team agents answers (js/ulejra-team-picker.js) -->
+          <div class="ulejra-team-picker" id="ulejra-team-picker" hidden>
+            <label for="ulejra-team-select">Chat as</label>
+            <select id="ulejra-team-select" name="ulejra-team-agent"></select>
+            <span class="ulejra-team-status" id="ulejra-team-status" role="status" aria-live="polite"></span>
+          </div>
           <div class="approval-container" id="approval-container" style="display:none;"></div>
           <div class="chat-messages" id="chat-messages"></div>
           <div class="typing-indicator" id="typing-indicator">
@@ -412,6 +418,7 @@
   <script src="js/api-auth.js"></script>
   <script src="js/ulejra-auth-form.js"></script>
   <script src="js/ulejra-auth-gate.js"></script>
+  <script src="js/ulejra-team-picker.js"></script>
 
   <!-- Chat Router + Backends (Phase 3) + DualMode (Phase 5) -->
   <script src="chat/tandem-local-backend.js"></script>

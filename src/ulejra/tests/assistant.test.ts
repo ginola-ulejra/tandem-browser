@@ -50,7 +50,7 @@ function reply(content: string, status = 200) {
 
 function setup(
   authorizedFetch: ReturnType<typeof vi.fn>,
-  config: { activeBackend?: string; assistantEnabled?: boolean } = {},
+  config: { activeBackend?: string; assistantEnabled?: boolean; teamAgentId?: string } = {},
   requestApproval?: (description: string, signal: AbortSignal) => Promise<boolean>,
   browserTools?: BrowserToolbox,
 ) {
@@ -58,7 +58,11 @@ function setup(
   const configManager = {
     getConfig: () => ({
       general: { activeBackend: config.activeBackend ?? 'tandem' },
-      ulejra: { backendUrl: 'http://localhost:3080', assistantEnabled: config.assistantEnabled ?? true },
+      ulejra: {
+        backendUrl: 'http://localhost:3080',
+        assistantEnabled: config.assistantEnabled ?? true,
+        ...(config.teamAgentId !== undefined ? { teamAgentId: config.teamAgentId } : {}),
+      },
     }),
   } as unknown as ConfigManager;
   const stopListeners: Array<() => void> = [];
@@ -124,6 +128,25 @@ describe('UlejraAssistant', () => {
       { text: 'Halo! Saya Ulejra.', actorLabel: 'Ulejra', agentType: ULEJRA_AGENT_TYPE },
     ]);
     expect(typing).toEqual([true, false]);
+  });
+
+  it('chats as the team agent picked in the app (issue #7)', async () => {
+    const authorizedFetch = vi.fn(async () => reply('Sales here.'));
+    const { say, settle } = setup(authorizedFetch, { teamAgentId: 'c'.repeat(24) });
+    say('hello');
+    await settle();
+    const [, init] = authorizedFetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toEqual({
+      messages: [{ role: 'user', content: 'hello' }],
+      teamAgentId: 'c'.repeat(24),
+    });
+
+    const main = vi.fn(async () => reply('Main here.'));
+    const unset = setup(main, { teamAgentId: '' });
+    unset.say('hello');
+    await unset.settle();
+    const [, mainInit] = main.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(mainInit.body as string)).not.toHaveProperty('teamAgentId');
   });
 
   it('stays quiet in another chat backend or when turned off', async () => {

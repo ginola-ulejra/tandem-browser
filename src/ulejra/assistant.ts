@@ -204,8 +204,11 @@ export class UlejraAssistant {
       let browserRounds = 0;
       for (;;) {
         const tools = this.deps.browserTools?.definitions;
+        const teamAgentId = this.deps.configManager.getConfig().ulejra.teamAgentId;
         const request = {
           messages: [...conversation, ...transcript],
+          // Issue #7: which of the business's team agents answers; the server checks it is theirs.
+          ...(teamAgentId ? { teamAgentId } : {}),
           ...(tools?.length ? { tools } : {}),
           ...(approvals ? { approvals } : {}),
         };

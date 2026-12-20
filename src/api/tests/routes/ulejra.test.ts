@@ -195,3 +195,60 @@ describe('Ulejra account routes', () => {
     });
   });
 });
+
+describe('Ulejra team picker routes (issue #7)', () => {
+  let ctx: RouteContext;
+  let app: ReturnType<typeof createTestApp>;
+  const SALES = 'c'.repeat(24);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    ctx = createMockContext();
+    app = createTestApp(registerUlejraRoutes, ctx);
+  });
+
+  function team(agents: unknown[]) {
+    vi.mocked(ctx.ulejraAccount.authorizedFetch).mockResolvedValue(
+      new Response(JSON.stringify({ agents }), { status: 200 }),
+    );
+  }
+
+  it('offers only active team agents that can chat, with the one in use', async () => {
+    team([
+      { id: 'a'.repeat(24), role: 'creator', title: 'Creator/Rights Agent', agentName: 'Bakery', status: 'active', chatAgentId: 'agent_1' },
+      { id: SALES, role: 'sales', title: 'Sales Agent', agentName: 'Bakery Sales', status: 'active', chatAgentId: 'agent_2' },
+      { id: 'd'.repeat(24), role: 'finance', title: 'Finance Agent', agentName: 'Pending', status: 'pending_registration' },
+      { id: 'e'.repeat(24), role: 'marketing', title: 'Marketing Agent', agentName: 'Gone', status: 'revoked', chatAgentId: 'agent_3' },
+    ]);
+    vi.mocked(ctx.configManager.getConfig).mockReturnValue({ ulejra: { teamAgentId: SALES } });
+    const res = await request(app).get('/integrations/ulejra/team');
+    expect(res.status).toBe(200);
+    expect(res.body.selected).toBe(SALES);
+    expect(res.body.agents.map((agent: { id: string }) => agent.id)).toEqual(['a'.repeat(24), SALES]);
+    expect(ctx.ulejraAccount.authorizedFetch).toHaveBeenCalledWith('/api/ulejra/team');
+  });
+
+  it('forgets an agent that is no longer offered', async () => {
+    team([]);
+    vi.mocked(ctx.configManager.getConfig).mockReturnValue({ ulejra: { teamAgentId: SALES } });
+    const res = await request(app).get('/integrations/ulejra/team');
+    expect(res.body.selected).toBeNull();
+    expect(ctx.configManager.updateConfig).toHaveBeenCalledWith({ ulejra: { teamAgentId: '' } });
+  });
+
+  it('offers nothing when the server has no team for the account', async () => {
+    vi.mocked(ctx.ulejraAccount.authorizedFetch).mockResolvedValue(new Response('{}', { status: 404 }));
+    const res = await request(app).get('/integrations/ulejra/team');
+    expect(res.body).toEqual({ ok: true, agents: [], selected: null });
+  });
+
+  it('selects a team agent, or the main agent again, and refuses anything else', async () => {
+    const pick = await request(app).post('/integrations/ulejra/team/select').send({ agentId: SALES });
+    expect(pick.body).toEqual({ ok: true, selected: SALES });
+    expect(ctx.configManager.updateConfig).toHaveBeenCalledWith({ ulejra: { teamAgentId: SALES } });
+    const main = await request(app).post('/integrations/ulejra/team/select').send({ agentId: null });
+    expect(main.body).toEqual({ ok: true, selected: null });
+    const bad = await request(app).post('/integrations/ulejra/team/select').send({ agentId: '../x' });
+    expect(bad.status).toBe(400);
+  });
+});

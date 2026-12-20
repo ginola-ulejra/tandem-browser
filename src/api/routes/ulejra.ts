@@ -173,6 +173,58 @@ export function registerUlejraRoutes(router: Router, ctx: RouteContext): void {
     }
   });
 
+  /**
+   * Issue #7: the business's team agents the assistant can chat as, and which one it uses now.
+   * Only active agents with a chat agent are offered; an agent no longer offered is forgotten.
+   */
+  router.get('/integrations/ulejra/team', async (_req: Request, res: Response) => {
+    try {
+      const response = await ctx.ulejraAccount.authorizedFetch('/api/ulejra/team');
+      if (!response.ok) {
+        res.json({ ok: true, agents: [], selected: null });
+        return;
+      }
+      const body = (await response.json().catch(() => ({}))) as { agents?: unknown };
+      const agents = (Array.isArray(body.agents) ? body.agents : [])
+        .map((agent) => agent as Record<string, unknown>)
+        .filter(
+          (agent) =>
+            typeof agent.id === 'string' &&
+            agent.status === 'active' &&
+            typeof agent.chatAgentId === 'string',
+        )
+        .map((agent) => ({
+          id: String(agent.id),
+          role: String(agent.role ?? ''),
+          title: String(agent.title ?? ''),
+          agentName: String(agent.agentName ?? ''),
+        }));
+      let selected = ctx.configManager.getConfig().ulejra?.teamAgentId || null;
+      if (selected && !agents.some((agent) => agent.id === selected)) {
+        ctx.configManager.updateConfig({ ulejra: { teamAgentId: '' } });
+        selected = null;
+      }
+      res.json({ ok: true, agents, selected });
+    } catch (e) {
+      sendAccountError(res, e);
+    }
+  });
+
+  /** Issue #7: chat as this team agent (`agentId`), or as the main agent again (`null`). */
+  router.post('/integrations/ulejra/team/select', (req: Request, res: Response) => {
+    const agentId = req.body?.agentId;
+    if (agentId !== null && (typeof agentId !== 'string' || !/^[a-f0-9]{24}$/.test(agentId))) {
+      res.status(400).json({ ok: false, error: 'Pick one of your team agents.' });
+      return;
+    }
+    try {
+      ctx.configManager.updateConfig({ ulejra: { teamAgentId: agentId ?? '' } });
+      res.json({ ok: true, selected: agentId });
+    } catch (e) {
+      handleRouteError(res, e);
+    }
+  });
+
   router.post('/integrations/ulejra/logout', async (_req: Request, res: Response) => {
     try {
       res.json({ ok: true, ...(await ctx.ulejraAccount.logout()) });

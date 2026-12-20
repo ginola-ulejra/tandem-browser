@@ -110,6 +110,8 @@ export interface TandemConfig {
   ulejra: {
     backendUrl: string;   // e.g. "https://app.ulejra.ai"; http only for localhost
     assistantEnabled: boolean;  // the Ulejra assistant answers in the built-in Ulejra Agent chat
+    /** Issue #7: the team agent the assistant chats as (its Ulejra agent ID); unset = Creator/Rights. */
+    teamAgentId?: string;
   };
 
   // Onboarding
