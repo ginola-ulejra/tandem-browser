@@ -43,6 +43,22 @@ describe('Ulejra account routes', () => {
     expect(res.body).toMatchObject({ signedIn: true, balance: { usd: 5 } });
   });
 
+  it('opens the web sign-up of the configured Ulejra server in a tab', async () => {
+    vi.mocked(ctx.ulejraAccount.backendUrl).mockReturnValue('https://chat.ulejra.org/some/path');
+    const res = await request(app).post('/integrations/ulejra/signup/open').send({});
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ok: true, url: 'https://chat.ulejra.org/register', tab: 'tab-1' });
+    expect(ctx.tabManager.openTab).toHaveBeenCalledWith('https://chat.ulejra.org/register', undefined, 'user');
+  });
+
+  it('refuses to open a sign-up page on a server address that is not https', async () => {
+    vi.mocked(ctx.ulejraAccount.backendUrl).mockReturnValue('http://example.com');
+    const res = await request(app).post('/integrations/ulejra/signup/open').send({});
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('invalid_backend_url');
+    expect(ctx.tabManager.openTab).not.toHaveBeenCalled();
+  });
+
   it('asks the Ulejra server to email a code', async () => {
     vi.mocked(ctx.ulejraAccount.requestCode).mockResolvedValue({ email: 'sme@example.com', resendAfterSec: 60 });
     const res = await request(app).post('/integrations/ulejra/code/request').send({ email: 'sme@example.com' });

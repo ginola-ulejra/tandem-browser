@@ -2,7 +2,7 @@ import type { Router, Request, Response } from 'express';
 import type { RouteContext } from '../context';
 import { handleRouteError } from '../../utils/errors';
 import { createRateLimitMiddleware } from '../rate-limit';
-import { UlejraAccountError, type UlejraAccountErrorCode } from '../../ulejra/account';
+import { UlejraAccountError, resolveBackendOrigin, type UlejraAccountErrorCode } from '../../ulejra/account';
 
 /**
  * Ulejra account routes for the Settings page. Errors never use 401: on this API a 401 means the
@@ -33,6 +33,21 @@ export function registerUlejraRoutes(router: Router, ctx: RouteContext): void {
   router.get('/integrations/ulejra/status', async (_req: Request, res: Response) => {
     try {
       res.json(await ctx.ulejraAccount.status());
+    } catch (e) {
+      sendAccountError(res, e);
+    }
+  });
+
+  /**
+   * Accounts are created on the web's one-screen sign-up (name, country, what you do, then the
+   * emailed code), which also sets up the Secure ID and the agent team. This opens it in a tab;
+   * the user then signs in here with the same email.
+   */
+  router.post('/integrations/ulejra/signup/open', async (_req: Request, res: Response) => {
+    try {
+      const url = `${resolveBackendOrigin(ctx.ulejraAccount.backendUrl())}/register`;
+      const tab = await ctx.tabManager.openTab(url, undefined, 'user');
+      res.json({ ok: true, url, tab: tab.id });
     } catch (e) {
       sendAccountError(res, e);
     }

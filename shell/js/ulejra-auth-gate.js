@@ -47,6 +47,8 @@
     }
     const form = window.UlejraAuthForm.mount(container, {
       onSignedIn: () => close(overlay),
+      // The web sign-up opens in a tab behind this screen: step aside so it shows.
+      onSignupOpened: () => close(overlay),
     });
     document.getElementById('ulejra-auth-later')?.addEventListener('click', () => close(overlay));
     overlay.hidden = false;

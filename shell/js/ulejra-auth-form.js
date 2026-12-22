@@ -1,53 +1,58 @@
-// Ulejra sign-in and sign-up with a code sent by email, shared by the launch screen
-// (index.html) and Settings > Ulejra Account. Talks only to the local API
-// (/integrations/ulejra/code/*), which forwards to the Ulejra server; tokens never reach the page.
+// Ulejra sign-in with a code sent by email, shared by the launch screen (index.html) and
+// Settings > Ulejra Account. Talks only to the local API (/integrations/ulejra/*), which forwards
+// to the Ulejra server; tokens never reach the page.
 //
-//   UlejraAuthForm.mount(container, { onSignedIn(status) }) -> { reset(), focus() }
+//   UlejraAuthForm.mount(container, { onSignedIn(status), onSignupOpened() }) -> { reset(), focus() }
 //
-// "Create account" asks for the name up front. "Sign in" with an address that has no account
-// asks for the name after the code, as the server answers `nameRequired`.
+// Accounts are created on the web's one-screen sign-up, which also sets up the Secure ID and the
+// agent team: "Create account" opens it in a tab (onSignupOpened lets the launch screen step
+// aside). Signing in with an address that has no account offers the same.
 (function () {
   const apiBase = () =>
     window.tandemApi?.baseUrl?.() || window.__TANDEM_API_BASE__ || 'http://127.0.0.1:8765';
 
-  const NAME_MIN = 3;
-  const NAME_MAX = 80;
-
   const TEMPLATE = `
     <div class="uaf-tabs" role="tablist" aria-label="Ulejra account">
-      <button type="button" role="tab" class="uaf-tab" data-mode="signin">Sign in</button>
-      <button type="button" role="tab" class="uaf-tab" data-mode="signup">Create account</button>
+      <button type="button" role="tab" class="uaf-tab" data-mode="signin" id="uaf-tab-signin" aria-controls="uaf-panel-signin">Sign in</button>
+      <button type="button" role="tab" class="uaf-tab" data-mode="signup" id="uaf-tab-signup" aria-controls="uaf-panel-signup">Create account</button>
     </div>
-    <form class="uaf-step" data-step="email" novalidate>
-      <label class="uaf-field" data-signup-only>
-        <span class="uaf-label">Your name</span>
-        <input class="uaf-input" name="name" type="text" autocomplete="name" maxlength="${NAME_MAX}" />
-      </label>
-      <label class="uaf-field">
-        <span class="uaf-label">Email</span>
-        <input class="uaf-input" name="email" type="email" autocomplete="email" maxlength="120" placeholder="you@example.com" />
-      </label>
-      <p class="uaf-error" role="alert"></p>
-      <button class="uaf-primary" type="submit">Send code</button>
-    </form>
-    <form class="uaf-step" data-step="code" novalidate hidden>
-      <p class="uaf-notice" role="status"></p>
-      <label class="uaf-field">
-        <span class="uaf-label">6-digit code</span>
-        <input class="uaf-input uaf-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" />
-      </label>
-      <label class="uaf-field" data-late-name hidden>
-        <span class="uaf-label">Your name</span>
-        <span class="uaf-hint">No account uses this email yet. Enter your name to create one.</span>
-        <input class="uaf-input" name="lateName" type="text" autocomplete="name" maxlength="${NAME_MAX}" />
-      </label>
-      <p class="uaf-error" role="alert"></p>
-      <button class="uaf-primary" type="submit">Sign in</button>
-      <div class="uaf-links">
-        <button type="button" class="uaf-link" data-action="resend">Resend code</button>
-        <button type="button" class="uaf-link" data-action="change">Use a different email</button>
+    <div role="tabpanel" id="uaf-panel-signin" aria-labelledby="uaf-tab-signin">
+      <form class="uaf-step" data-step="email" novalidate>
+        <label class="uaf-field">
+          <span class="uaf-label">Email</span>
+          <input class="uaf-input" name="email" type="email" autocomplete="email" spellcheck="false" maxlength="120" placeholder="you@example.com" />
+        </label>
+        <p class="uaf-error" role="alert"></p>
+        <button class="uaf-primary" type="submit">Send code</button>
+      </form>
+      <form class="uaf-step" data-step="code" novalidate hidden>
+        <p class="uaf-notice" role="status"></p>
+        <label class="uaf-field">
+          <span class="uaf-label">6-digit code</span>
+          <input class="uaf-input uaf-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" />
+        </label>
+        <p class="uaf-error" role="alert"></p>
+        <button class="uaf-primary" type="submit">Sign in</button>
+        <div class="uaf-links">
+          <button type="button" class="uaf-link" data-action="resend">Resend code</button>
+          <button type="button" class="uaf-link" data-action="change">Use a different email</button>
+        </div>
+      </form>
+      <div class="uaf-step" data-step="no-account" hidden>
+        <p class="uaf-notice" role="status">No Ulejra account uses this email yet. Create one on the web, then sign in here with the same email.</p>
+        <button class="uaf-primary" type="button" data-action="open-signup">Create account on the web</button>
+        <p class="uaf-error" role="alert"></p>
+        <div class="uaf-links">
+          <button type="button" class="uaf-link" data-action="change">Use a different email</button>
+        </div>
       </div>
-    </form>`;
+    </div>
+    <div role="tabpanel" id="uaf-panel-signup" aria-labelledby="uaf-tab-signup" class="uaf-step" data-step="signup" hidden>
+      <p class="uaf-notice">Sign-up takes one screen on the web: your name, country, email and what you do. Ulejra then creates your verified AI agent and its team.</p>
+      <p class="uaf-notice">When you are done, come back here and sign in with the same email.</p>
+      <button class="uaf-primary" type="button" data-action="open-signup">Open sign-up</button>
+      <p class="uaf-error" role="alert"></p>
+    </div>`;
 
   async function post(path, body) {
     const res = await fetch(`${apiBase()}${path}`, {
@@ -64,56 +69,50 @@
     root.innerHTML = TEMPLATE;
 
     const $ = (selector) => root.querySelector(selector);
+    const signinPanel = $('#uaf-panel-signin');
+    const signupPanel = $('#uaf-panel-signup');
     const emailForm = $('[data-step="email"]');
     const codeForm = $('[data-step="code"]');
-    const nameInput = emailForm.elements.name;
+    const noAccount = $('[data-step="no-account"]');
     const emailInput = emailForm.elements.email;
     const codeInput = codeForm.elements.code;
-    const lateNameInput = codeForm.elements.lateName;
     const emailError = emailForm.querySelector('.uaf-error');
     const codeError = codeForm.querySelector('.uaf-error');
     const sendButton = emailForm.querySelector('.uaf-primary');
     const verifyButton = codeForm.querySelector('.uaf-primary');
     const resendButton = $('[data-action="resend"]');
+    const tabs = [...root.querySelectorAll('.uaf-tab')];
 
-    const state = { mode: 'signin', email: '', needsLateName: false, resendAt: 0, timer: null };
-
-    function verifyLabel() {
-      return state.mode === 'signup' || state.needsLateName ? 'Create account' : 'Sign in';
-    }
-
-    function validName(value) {
-      const name = value.trim();
-      if (name.length < NAME_MIN || name.length > NAME_MAX) {
-        return `Your name must be ${NAME_MIN} to ${NAME_MAX} characters.`;
-      }
-      return null;
-    }
+    const state = { mode: 'signin', email: '', resendAt: 0, timer: null };
 
     function showStep(step) {
       emailForm.hidden = step !== 'email';
       codeForm.hidden = step !== 'code';
-      emailError.textContent = '';
-      codeError.textContent = '';
+      noAccount.hidden = step !== 'no-account';
+      for (const el of root.querySelectorAll('.uaf-error')) el.textContent = '';
       if (step === 'email') {
         clearInterval(state.timer);
-        state.needsLateName = false;
-        codeForm.querySelector('[data-late-name]').hidden = true;
         codeInput.value = '';
       }
-      verifyButton.textContent = verifyLabel();
     }
 
     function setMode(mode, focus = true) {
       state.mode = mode;
-      for (const tab of root.querySelectorAll('.uaf-tab')) {
+      for (const tab of tabs) {
         const selected = tab.dataset.mode === mode;
         tab.classList.toggle('active', selected);
         tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
       }
-      emailForm.querySelector('[data-signup-only]').hidden = mode !== 'signup';
+      signinPanel.hidden = mode !== 'signin';
+      signupPanel.hidden = mode !== 'signup';
       showStep('email');
-      if (focus) (mode === 'signup' ? nameInput : emailInput).focus();
+      if (focus) focusCurrent();
+    }
+
+    function focusCurrent() {
+      if (state.mode === 'signup') signupPanel.querySelector('.uaf-primary').focus();
+      else emailInput.focus();
     }
 
     function tickResend() {
@@ -123,26 +122,28 @@
       if (left <= 0) clearInterval(state.timer);
     }
 
-    /** Sign-up with an address that already has an account: switch to sign-in, email kept. */
-    function showAccountExists(email) {
-      setMode('signin', false);
-      emailInput.value = email;
-      emailError.textContent = 'This email already has an account. Sign in instead.';
-      sendButton.focus();
+    async function openSignup(button) {
+      const errorEl = button.parentElement.querySelector('.uaf-error');
+      errorEl.textContent = '';
+      button.disabled = true;
+      try {
+        const { ok, body } = await post('/integrations/ulejra/signup/open', {});
+        if (!ok) {
+          errorEl.textContent = body.error || 'The sign-up page could not be opened.';
+          return;
+        }
+        options.onSignupOpened?.(body);
+      } catch {
+        errorEl.textContent = 'The sign-up page could not be opened. Try again.';
+      } finally {
+        button.disabled = false;
+      }
     }
 
     async function sendCode(fromCodeStep) {
       const errorEl = fromCodeStep ? codeError : emailError;
       const button = fromCodeStep ? resendButton : sendButton;
       errorEl.textContent = '';
-      if (!fromCodeStep && state.mode === 'signup') {
-        const nameProblem = validName(nameInput.value);
-        if (nameProblem) {
-          errorEl.textContent = nameProblem;
-          nameInput.focus();
-          return;
-        }
-      }
       const email = fromCodeStep ? state.email : emailInput.value.trim();
       if (!email) {
         errorEl.textContent = 'Enter your email address.';
@@ -151,15 +152,8 @@
       }
       button.disabled = true;
       try {
-        const { ok, body } = await post('/integrations/ulejra/code/request', {
-          email,
-          ...(state.mode === 'signup' ? { intent: 'signup' } : {}),
-        });
+        const { ok, body } = await post('/integrations/ulejra/code/request', { email });
         if (!ok) {
-          if (body.code === 'account_exists') {
-            showAccountExists(email);
-            return;
-          }
           errorEl.textContent = body.error || 'The code could not be sent.';
           return;
         }
@@ -187,39 +181,17 @@
         codeInput.focus();
         return;
       }
-      let name;
-      if (state.needsLateName) {
-        const problem = validName(lateNameInput.value);
-        if (problem) {
-          codeError.textContent = problem;
-          lateNameInput.focus();
-          return;
-        }
-        name = lateNameInput.value.trim();
-      } else if (state.mode === 'signup') {
-        name = nameInput.value.trim();
-      }
       verifyButton.disabled = true;
       try {
-        const { ok, body } = await post('/integrations/ulejra/code/verify', {
-          email: state.email,
-          code,
-          ...(name ? { name } : {}),
-          ...(state.mode === 'signup' ? { intent: 'signup' } : {}),
-        });
+        const { ok, body } = await post('/integrations/ulejra/code/verify', { email: state.email, code });
         if (!ok) {
-          if (body.code === 'account_exists') {
-            showAccountExists(state.email);
-            return;
-          }
           codeError.textContent = body.error || 'Sign-in failed.';
           return;
         }
         if (body.nameRequired) {
-          state.needsLateName = true;
-          codeForm.querySelector('[data-late-name]').hidden = false;
-          verifyButton.textContent = verifyLabel();
-          lateNameInput.focus();
+          // No account for this address: accounts are made on the web sign-up.
+          showStep('no-account');
+          noAccount.querySelector('.uaf-primary').focus();
           return;
         }
         reset();
@@ -233,13 +205,20 @@
 
     function reset() {
       codeInput.value = '';
-      lateNameInput.value = '';
       setMode(state.mode, false);
     }
 
-    for (const tab of root.querySelectorAll('.uaf-tab')) {
+    tabs.forEach((tab, index) => {
       tab.addEventListener('click', () => setMode(tab.dataset.mode));
-    }
+      // APG tabs: arrow keys move between tabs.
+      tab.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        e.preventDefault();
+        const next = tabs[(index + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+        setMode(next.dataset.mode, false);
+        next.focus();
+      });
+    });
     emailForm.addEventListener('submit', (e) => {
       e.preventDefault();
       sendCode(false);
@@ -252,13 +231,18 @@
       codeInput.value = codeInput.value.replace(/\D/g, '').slice(0, 6);
     });
     resendButton.addEventListener('click', () => sendCode(true));
-    $('[data-action="change"]').addEventListener('click', () => {
-      showStep('email');
-      emailInput.focus();
-    });
+    for (const button of root.querySelectorAll('[data-action="change"]')) {
+      button.addEventListener('click', () => {
+        showStep('email');
+        emailInput.focus();
+      });
+    }
+    for (const button of root.querySelectorAll('[data-action="open-signup"]')) {
+      button.addEventListener('click', () => openSignup(button));
+    }
 
     setMode(options.initialMode === 'signup' ? 'signup' : 'signin', false);
-    return { reset, focus: () => (state.mode === 'signup' ? nameInput : emailInput).focus() };
+    return { reset, focus: focusCurrent };
   }
 
   window.UlejraAuthForm = { mount };
